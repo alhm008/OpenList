@@ -32,7 +32,9 @@ env:
   RELEASE_PLATFORMS: 'linux/amd64,linux/arm64,linux/arm/v7,linux/386,linux/arm/v6,linux/ppc64le,linux/riscv64,linux/loong64'
   IMAGE_PUSH: ${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' }}
 
+# ============ 修改点：明确双权限 ============
 permissions:
+  contents: read
   packages: write
 
 jobs:
@@ -132,7 +134,7 @@ jobs:
         with:
           images: |
             ${{ env.REGISTRY }}/${{ env.GHCR_ORG_NAME }}/${{ env.IMAGE_NAME }}
-            # 【修改点3】删除了 Docker Hub 的镜像地址
+          # 【修改点3】删除了 Docker Hub 的镜像地址
           tags: >
             ${{ github.event_name == 'workflow_dispatch'
                 && format('type=raw,value={0}', github.event.inputs.manual_tag)
