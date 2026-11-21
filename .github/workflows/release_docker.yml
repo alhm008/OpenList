@@ -24,7 +24,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  GHCR_ORG_NAME: ${{ github.repository_owner }}
+  # 【修改点1】自动获取你的 GitHub 用户名作为镜像仓库归属，不再用官方的 openlistteam
+  GHCR_ORG_NAME: ${{ github.repository_owner }} 
   IMAGE_NAME: openlist-git
   REGISTRY: ghcr.io
   ARTIFACT_NAME: 'binaries_docker_release'
@@ -123,12 +124,15 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # 【修改点2】删除了原来的 Login to DockerHub Container Registry 步骤
+
       - name: Docker meta
         id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
         with:
           images: |
             ${{ env.REGISTRY }}/${{ env.GHCR_ORG_NAME }}/${{ env.IMAGE_NAME }}
+            # 【修改点3】删除了 Docker Hub 的镜像地址
           tags: >
             ${{ github.event_name == 'workflow_dispatch'
                 && format('type=raw,value={0}', github.event.inputs.manual_tag)
