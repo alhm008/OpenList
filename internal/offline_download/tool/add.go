@@ -10,13 +10,6 @@ import (
 
 	_115 "github.com/OpenListTeam/OpenList/v4/drivers/115"
 	_115_open "github.com/OpenListTeam/OpenList/v4/drivers/115_open"
-	_123 "github.com/OpenListTeam/OpenList/v4/drivers/123"
-	_123_open "github.com/OpenListTeam/OpenList/v4/drivers/123_open"
-	"github.com/OpenListTeam/OpenList/v4/drivers/guangyapan"
-	"github.com/OpenListTeam/OpenList/v4/drivers/pikpak"
-	"github.com/OpenListTeam/OpenList/v4/drivers/thunder"
-	"github.com/OpenListTeam/OpenList/v4/drivers/thunder_browser"
-	"github.com/OpenListTeam/OpenList/v4/drivers/thunderx"
 	"github.com/OpenListTeam/OpenList/v4/internal/conf"
 	"github.com/OpenListTeam/OpenList/v4/internal/driver"
 	"github.com/OpenListTeam/OpenList/v4/internal/errs"
@@ -80,19 +73,17 @@ func AddURL(ctx context.Context, args *AddURLArgs) (task.TaskExtensionInfo, erro
 		// Fallback to creating a download task when storage lacks native PutURL support.
 	}
 
-	// ed2k 链接自动路由：如果当前工具不支持 ed2k，自动尝试使用迅雷系工具
+	// ed2k 链接自动路由：如果当前工具不支持 ed2k，自动尝试使用 115 系列工具
 	if isEd2kURL(args.URL) {
 		if !isEd2kCapableTool(args.Tool) {
 			if storageTool := ed2kToolForStorage(storage); storageTool != "" {
-				// Prefer the matching native tool when the destination storage supports ed2k.
 				args.Tool = storageTool
 			} else {
-				// Otherwise, try to find an available Thunder-family tool.
 				fallbackTool, fallbackName := findEd2kCapableTool()
 				if fallbackTool != nil {
 					args.Tool = fallbackName
 				} else {
-					return nil, fmt.Errorf("ed2k protocol is not supported by %s. Please configure and use Thunder/ThunderX/ThunderBrowser for ed2k links", args.Tool)
+					return nil, fmt.Errorf("ed2k protocol is not supported by %s. Please configure and use 115 Cloud / 115 Open for ed2k links", args.Tool)
 				}
 			}
 		}
@@ -128,54 +119,6 @@ func AddURL(ctx context.Context, args *AddURLArgs) (task.TaskExtensionInfo, erro
 			tempDir = args.DstDirPath
 		} else {
 			tempDir = filepath.Join(setting.GetStr(conf.Pan115OpenTempDir), uid)
-		}
-	case "123 Open":
-		if _, ok := storage.(*_123_open.Open123); ok && dstDirActualPath != "/" {
-			// directly offline downloading to the root path is not allowed via 123 open platform
-			tempDir = args.DstDirPath
-		} else {
-			tempDir = filepath.Join(setting.GetStr(conf.Pan123OpenTempDir), uid)
-		}
-	case "123Pan":
-		if _, ok := storage.(*_123.Pan123); ok {
-			tempDir = args.DstDirPath
-		} else {
-			tempDir = filepath.Join(setting.GetStr(conf.Pan123TempDir), uid)
-		}
-	case "PikPak":
-		if _, ok := storage.(*pikpak.PikPak); ok {
-			tempDir = args.DstDirPath
-		} else {
-			tempDir = filepath.Join(setting.GetStr(conf.PikPakTempDir), uid)
-		}
-	case "Thunder":
-		if _, ok := storage.(*thunder.Thunder); ok {
-			tempDir = args.DstDirPath
-		} else {
-			tempDir = filepath.Join(setting.GetStr(conf.ThunderTempDir), uid)
-		}
-	case "ThunderBrowser":
-		switch storage.(type) {
-		case *thunder_browser.ThunderBrowser, *thunder_browser.ThunderBrowserExpert:
-			tempDir = args.DstDirPath
-		default:
-			tempDir = filepath.Join(setting.GetStr(conf.ThunderBrowserTempDir), uid)
-		}
-	case "ThunderX":
-		if _, ok := storage.(*thunderx.ThunderX); ok {
-			tempDir = args.DstDirPath
-		} else {
-			tempDir = filepath.Join(setting.GetStr(conf.ThunderXTempDir), uid)
-		}
-	case "GuangYaPan":
-		if _, ok := storage.(*guangyapan.GuangYaPan); ok {
-			tempDir = args.DstDirPath
-		} else {
-			tempBase := setting.GetStr(conf.GuangYaPanTempDir)
-			if tempBase == "" {
-				return nil, errors.New("GuangYaPan temp dir is not set")
-			}
-			tempDir = filepath.Join(tempBase, uid)
 		}
 	}
 
@@ -238,30 +181,16 @@ func NativeToolName(storage driver.Driver) string {
 		return "115 Cloud"
 	case *_115_open.Open115:
 		return "115 Open"
-	case *_123.Pan123:
-		return "123Pan"
-	case *_123_open.Open123:
-		return "123 Open"
-	case *guangyapan.GuangYaPan:
-		return "GuangYaPan"
-	case *pikpak.PikPak:
-		return "PikPak"
-	case *thunder.Thunder:
-		return "Thunder"
-	case *thunderx.ThunderX:
-		return "ThunderX"
-	case *thunder_browser.ThunderBrowser, *thunder_browser.ThunderBrowserExpert:
-		return "ThunderBrowser"
 	default:
 		return ""
 	}
 }
 
-// ed2kCapableTools 支持 ed2k 协议的工具列表
-var ed2kCapableTools = []string{"115 Cloud", "115 Open", "Thunder", "ThunderX", "ThunderBrowser"}
+// ed2kCapableTools 支持 ed2k 协议的工具列表（仅 115 系列）
+var ed2kCapableTools = []string{"115 Cloud", "115 Open"}
 
 // ed2kFallbackTools 是当前可用于自动接管 ed2k 任务的工具列表。
-var ed2kFallbackTools = []string{"Thunder", "ThunderX", "ThunderBrowser"}
+var ed2kFallbackTools = []string{"115 Cloud", "115 Open"}
 
 // isEd2kCapableTool 检查工具是否支持 ed2k 协议
 func isEd2kCapableTool(toolName string) bool {
